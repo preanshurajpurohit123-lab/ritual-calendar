@@ -4,9 +4,11 @@ import { useState, useEffect, useRef, Suspense, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getSupabaseClient } from '@/lib/supabaseClient';
+import { Turnstile } from '@marsidev/react-turnstile';
 import CinematicIntro from '@/components/CinematicIntro';
 import OnboardingGuide, { GuideReopenButton } from '@/components/OnboardingGuide';
 import RitualLogo from '@/components/RitualLogo';
+
 
 // ── Root export ───────────────────────────────────────────────────────────────
 export default function LoginPage() {
@@ -221,7 +223,9 @@ function LoginCard({ searchParams }) {
   const [status,    setStatus]    = useState('idle');
   const [errorMsg,  setErrorMsg]  = useState('');
   const [cooldown, setCooldown] = useState(0);
+  const [captchaToken, setCaptchaToken] = useState('');
   const inputRef = useRef(null);
+  const turnstileRef = useRef(null);
 
   useEffect(() => {
     if (searchParams?.get('error') === 'auth') {
@@ -258,7 +262,8 @@ function LoginCard({ searchParams }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!email.trim()) return;
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) return;
 
     // Pre-check: if localStorage says we're still cooling down, don't even call Supabase
     const storedRemaining = getStoredCooldown();
@@ -270,33 +275,50 @@ function LoginCard({ searchParams }) {
       return;
     }
 
+    if (!captchaToken) {
+      setStatus('error');
+      setErrorMsg('Please complete the security verification first.');
+      return;
+    }
+
     setStatus('sending');
     setErrorMsg('');
     const supabase = getSupabaseClient();
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: {
-        emailRedirectTo:
-          typeof window !== 'undefined'
-            ? `${window.location.origin}/auth/callback?next=/calendar`
-            : undefined,
-      },
-    });
-    if (error) {
-      setStatus('error');
-      if (error.message?.toLowerCase().includes('rate limit')) {
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: normalizedEmail,
+        options: {
+          emailRedirectTo:
+            typeof window !== 'undefined'
+              ? `${window.location.origin}/auth/callback?next=/calendar`
+              : undefined,
+          captchaToken,
+        },
+      });
+      if (error) {
+        setStatus('error');
+        if (error.message?.toLowerCase().includes('rate limit')) {
+          setCooldown(COOLDOWN_DURATION);
+          setStoredCooldown(COOLDOWN_DURATION);
+          setErrorMsg('Email rate limit reached. Please check your inbox — a link may already be on its way. You can retry in 60s.');
+        } else {
+          setErrorMsg(error.message);
+        }
+      } else {
+        setStatus('sent');
         setCooldown(COOLDOWN_DURATION);
         setStoredCooldown(COOLDOWN_DURATION);
-        setErrorMsg('Email rate limit reached. Please check your inbox — a link may already be on its way. You can retry in 60s.');
-      } else {
-        setErrorMsg(error.message);
       }
-    } else {
-      setStatus('sent');
-      setCooldown(COOLDOWN_DURATION);
-      setStoredCooldown(COOLDOWN_DURATION);
+    } catch (err) {
+      setStatus('error');
+      setErrorMsg(err.message || 'An unexpected error occurred.');
+    } finally {
+      // Clear token and reset Turnstile widget after request
+      setCaptchaToken('');
+      turnstileRef.current?.reset();
     }
   }
+
 
   return (
     <>
@@ -370,6 +392,16 @@ function LoginCard({ searchParams }) {
                 </motion.p>
               )}
             </AnimatePresence>
+
+            <div className="lc-turnstile-container" style={{ display: 'flex', justifyContent: 'center', margin: '12px 0 6px' }}>
+              <Turnstile
+                ref={turnstileRef}
+                siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAEby6gaZRWXl3W0k'}
+                onSuccess={(token) => setCaptchaToken(token)}
+                onExpire={() => setCaptchaToken('')}
+                onError={() => setCaptchaToken('')}
+              />
+            </div>
 
             <button
               type="submit"
