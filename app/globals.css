@@ -1,0 +1,896 @@
+/* Ritual — global styles */
+
+/* ── Reset ──────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+/* ── Design tokens ──────────────────────────────────────── */
+:root {
+  --bg: #e9e1cd;
+  --panel: #e6dcc0;
+  --panel-2: #ddd0ac;
+  --border: rgba(80, 63, 36, 0.18);
+  --text: #4a3218;
+  --text-dim: #7d5a35;
+  --text-faint: #a3835a;
+  --accent: #b5652b;
+  --accent-soft: rgba(181, 101, 43, 0.14);
+  --sage: #6f7d45;
+  --sage-soft: rgba(111, 125, 69, 0.18);
+  --danger: #a5432c;
+}
+
+/* ── Base ───────────────────────────────────────────────── */
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  background-image:
+    linear-gradient(rgba(210, 199, 171, 0.5), rgba(210, 199, 171, 0.5)),
+    url("/paper-texture.png");
+  background-repeat: repeat, repeat;
+  background-size: auto, 520px 520px;
+  background-blend-mode: normal, multiply;
+  background-color: var(--bg);
+  background-attachment: fixed;
+}
+
+/* ── App shell ──────────────────────────────────────────── */
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 20px 60px;
+  min-height: 100vh;
+}
+
+/* ── Top bar ────────────────────────────────────────────── */
+.topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto 12px;
+  max-width: 860px;
+  width: 100%;
+  padding: 0 32px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand .mark {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: conic-gradient(var(--accent) 0deg, #7d5a35 180deg, var(--accent) 360deg);
+  flex: none;
+  box-shadow: 0 1px 2px rgba(74, 50, 24, 0.3);
+}
+.brand h1 {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 19px;
+  margin: 0;
+  letter-spacing: 0.01em;
+  color: #3c2814;
+}
+.subtitle { color: #8a6b46; font-size: 12.5px; margin-top: 2px; }
+
+/* ── Calendar header ────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 20px auto 18px;
+  max-width: 660px; /* matches the 7-col grid at comfortable desktop size */
+}
+.monthTitle {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 32px;
+  letter-spacing: 0.005em;
+  color: #3c2814;
+}
+.navGroup { display: flex; align-items: center; gap: 6px; }
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.navBtn {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text-dim);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+  transition: color 0.12s, border-color 0.12s;
+}
+.navBtn:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.2); }
+/* #22: visible focus for keyboard users */
+.navBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.todayBtn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  cursor: pointer;
+  margin-left: 8px;
+  transition: color 0.12s, border-color 0.12s;
+}
+.todayBtn:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.25); }
+.todayBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Week row ───────────────────────────────────────────── */
+.weekRow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0;
+  margin: 0 auto 6px;
+  max-width: 660px;
+}
+.weekRow div {
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #8a6b46;
+  text-transform: uppercase;
+  padding: 6px 0;
+  font-weight: 600;
+}
+
+/* ── Calendar grid ──────────────────────────────────────── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  max-width: 660px;
+  margin: 0 auto;
+}
+
+/* #9: Isolate rotation per cell using a CSS var so hover/selected
+   can cleanly override without fighting specificity */
+.cell {
+  position: relative;
+  aspect-ratio: 1 / 0.92;
+  border-radius: 3px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* #9: use will-change so GPU composites the transform, no jank */
+  will-change: transform;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  box-shadow: 0 1px 0 rgba(80, 63, 36, 0.12), 0 2px 4px rgba(80, 63, 36, 0.08);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/><feColorMatrix type='matrix' values='0 0 0 0 0.3  0 0 0 0 0.24  0 0 0 0 0.14  0 0 0 0.05 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+/* Subtle paper tilt — only when not hovered/selected */
+.cell:nth-child(7n+1):not(:hover):not(.selected) { transform: rotate(-0.4deg); }
+.cell:nth-child(7n+3):not(:hover):not(.selected) { transform: rotate(0.3deg); }
+.cell:nth-child(7n+5):not(:hover):not(.selected) { transform: rotate(-0.2deg); }
+.cell:nth-child(7n+6):not(:hover):not(.selected) { transform: rotate(0.4deg); }
+
+.cell:hover {
+  transform: translateY(-2px) rotate(0deg);
+  box-shadow: 0 4px 10px rgba(80, 63, 36, 0.16);
+  background: var(--panel-2);
+}
+.cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.cell.outside { opacity: 0.4; }
+.cell.today {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent) inset, 0 2px 4px rgba(80, 63, 36, 0.1);
+}
+.cell.selected {
+  background: var(--panel-2);
+  border-color: var(--accent);
+  transform: translateY(-2px) rotate(0deg);
+}
+
+.cellTop { display: flex; align-items: flex-start; justify-content: space-between; }
+.dateNum { font-family: 'Fraunces', serif; font-size: 16px; font-weight: 500; }
+
+/* #14: ring uses --pct which is set as a JS number. Ensure the
+   conic-gradient always receives a valid value (defaults to 0) */
+.ring {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  flex: none;
+  background: conic-gradient(
+    var(--sage) calc(var(--pct, 0) * 360deg),
+    rgba(255, 255, 255, 0.08) 0deg
+  );
+  display: flex; align-items: center; justify-content: center;
+}
+.ring::after {
+  content: '';
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.cellFoot { display: flex; align-items: center; gap: 5px; min-height: 14px; }
+.remDot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.remCount { font-size: 10.5px; color: var(--text-faint); }
+.actNote {
+  font-size: 9.5px;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* ── Overlay & Panel ────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 20;
+}
+.overlay.open { opacity: 1; pointer-events: auto; }
+
+.panel {
+  position: fixed;
+  top: 0; right: 0;
+  height: 100%;
+  width: 380px;
+  max-width: 92vw;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  transform: translateX(100%);
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.3, 1);
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  overflow-y: auto;
+  box-shadow: -6px 0 18px rgba(80, 63, 36, 0.18);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2'/><feColorMatrix type='matrix' values='0 0 0 0 0.3  0 0 0 0 0.24  0 0 0 0 0.14  0 0 0 0.045 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+.panel.open { transform: translateX(0); }
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+.panelDate { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 500; }
+.panelDow { color: var(--text-faint); font-size: 12px; margin-top: 2px; }
+.closeBtn {
+  background: none; border: none;
+  color: var(--text-dim);
+  font-size: 18px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  transition: color 0.12s;
+}
+.closeBtn:hover { color: var(--text); }
+.closeBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── Panel sections ─────────────────────────────────────── */
+.section { margin-bottom: 24px; }
+.sectionHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.sectionTitle {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-faint);
+  font-weight: 600;
+}
+
+/* ── Habits ─────────────────────────────────────────────── */
+.habitRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.habitRow:last-of-type { border-bottom: none; }
+
+.habitCheck {
+  width: 19px; height: 19px;
+  border-radius: 6px;
+  border: 1.5px solid var(--text-faint);
+  flex: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.12s, border-color 0.12s;
+}
+.habitCheck:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.habitCheck.checked { background: var(--sage); border-color: var(--sage); }
+.habitCheck.checked::after { content: '✓'; color: #f3ecd9; font-size: 12px; font-weight: 700; }
+
+.habitLabel { flex: 1; font-size: 13.5px; }
+.habitLabel.checked { color: var(--text-faint); text-decoration: line-through; }
+
+/* #11: Show delete on touch devices always; fade-in on hover on pointer devices */
+.habitDel {
+  background: none; border: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: opacity 0.12s, color 0.12s;
+}
+/* On devices with a real pointer, hide until hover */
+@media (hover: hover) {
+  .habitDel { opacity: 0; }
+  .habitRow:hover .habitDel { opacity: 1; }
+}
+.habitDel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; opacity: 1; }
+.habitDel:hover { color: var(--danger); }
+
+/* ── Add row ────────────────────────────────────────────── */
+.addRow { display: flex; gap: 8px; margin-top: 10px; }
+.addRow input {
+  flex: 1;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-size: 16px;
+  font-family: inherit;
+  transition: border-color 0.12s;
+}
+.addRow input:focus { outline: none; border-color: var(--accent); }
+.addBtn {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s;
+}
+.addBtn:hover { background: rgba(181, 101, 43, 0.26); }
+.addBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── Reminders ──────────────────────────────────────────── */
+.remRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.remRow:last-of-type { border-bottom: none; }
+.remTime {
+  font-size: 11.5px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  padding-top: 1px;
+  min-width: 52px;
+}
+.remText { flex: 1; font-size: 13px; }
+
+/* #12: Same touch-accessible pattern as habitDel */
+.remDel {
+  background: none; border: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: opacity 0.12s, color 0.12s;
+}
+@media (hover: hover) {
+  .remDel { opacity: 0; }
+  .remRow:hover .remDel { opacity: 1; }
+}
+.remDel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; opacity: 1; }
+.remDel:hover { color: var(--danger); }
+
+.remAddRow { display: flex; gap: 8px; margin-top: 10px; }
+.remAddRow input[type=time] {
+  width: 100px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  color: var(--text);
+  font-size: 12.5px;
+  font-family: inherit;
+}
+.remAddRow input[type=text] {
+  flex: 1;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-size: 16px;
+  font-family: inherit;
+}
+.remAddRow input:focus { outline: none; border-color: var(--accent); }
+
+/* ── Activity log ───────────────────────────────────────── */
+textarea.activityBox {
+  width: 100%;
+  min-height: 80px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 16px;
+  font-family: inherit;
+  resize: vertical;
+  transition: border-color 0.12s;
+}
+textarea.activityBox:focus { outline: none; border-color: var(--accent); }
+.saveHint { font-size: 10.5px; color: var(--text-faint); margin-top: 6px; }
+
+/* ── Photo strip ────────────────────────────────────────── */
+.photoStrip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.photoThumb {
+  position: relative;
+  width: 64px; height: 64px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(80, 63, 36, 0.18);
+  flex: none;
+}
+.photoThumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photoThumb .photoDel {
+  position: absolute;
+  top: 2px; right: 2px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: rgba(58, 47, 32, 0.72);
+  color: #f3ecd9;
+  border: none;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.photoThumb .photoDel:focus-visible { outline: 2px solid var(--accent); }
+
+.photoAddBtn {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.photoAddBtn:hover { background: rgba(181, 101, 43, 0.24); }
+
+/* ── Misc ───────────────────────────────────────────────── */
+.empty { color: var(--text-faint); font-size: 12.5px; padding: 6px 0; }
+
+/* ── Responsive ─────────────────────────────────────────── */
+/* #17: On small screens, scale grid down gracefully */
+@media (max-width: 640px) {
+  .monthTitle { font-size: 24px; }
+
+  /* Tighter grid gaps on very small screens */
+  .grid { gap: 3px; }
+
+  .cell {
+    padding: 5px 4px;
+    border-radius: 6px;
+  }
+  .dateNum { font-size: 12px; }
+  .ring { width: 14px; height: 14px; }
+  .ring::after { width: 8px; height: 8px; }
+  .remCount { display: none; } /* too cramped to show */
+
+  /* #18: Panel on mobile — tighter padding, smaller header font */
+  .panelDate { font-size: 18px; }
+  .panel { padding: 16px; }
+}
+
+@media (max-width: 400px) {
+  /* On very small phones, switch to 5-column day labels to save space */
+  .weekRow div { font-size: 9px; letter-spacing: 0.04em; padding: 4px 0; }
+  .app { padding: 16px 10px 48px; }
+}
+
+/* ── Reduced motion ─────────────────────────────────────── */
+/* #19: Respect prefers-reduced-motion for all transitions/animations */
+@media (prefers-reduced-motion: reduce) {
+  .cell { transition: none; }
+  .overlay { transition: none; }
+  .panel { transition: none; }
+  .habitCheck { transition: none; }
+  .habitDel, .remDel { transition: none; }
+  .navBtn, .todayBtn, .addBtn, .photoAddBtn { transition: none; }
+}
+
+/* ── Flip Button ─────────────────────────────────────────── */
+/* On hover the front face flips up and the back face flips in from below.
+   Usage: wrap any <button> content with .flip-btn structure (see component). */
+.flip-btn {
+  position: relative;
+  overflow: hidden;
+  /* perspective so the rotateX looks 3-D */
+  perspective: 400px;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  /* inherit button resets */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+
+.flip-btn__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.38s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.flip-btn:hover .flip-btn__inner,
+.flip-btn:focus-visible .flip-btn__inner {
+  transform: rotateX(-90deg) translateY(50%) translateZ(0px);
+}
+
+.flip-btn__front,
+.flip-btn__back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: inherit;
+  white-space: nowrap;
+  backface-visibility: hidden;
+}
+
+.flip-btn__front {
+  transform: rotateX(0deg) translateZ(0.5em);
+}
+
+.flip-btn__back {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(90deg) translateZ(0.5em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-btn__inner { transition: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LOGIN / CINEMATIC EXPERIENCE
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Atmospheric background ──────────────────────────────── */
+.login-bg {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.login-video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100vw;
+  height: 100vh;
+  min-width: 100%;
+  min-height: 100%;
+  object-fit: cover;
+  transform: translate(-50%, -50%);
+}
+
+.login-sky {
+  position: absolute;
+  inset: -6%;          /* slightly oversized so parallax doesn't show edges */
+  background:
+    linear-gradient(
+      to top,
+      #ffbc45 0%,
+      #e8874e 14%,
+      #d07848 28%,
+      #b86050 44%,
+      #7a4858 65%,
+      #3a2840 100%
+    );
+  will-change: transform;
+}
+
+/* Horizon glow strip */
+.login-horizon {
+  position: absolute;
+  bottom: 0;
+  left: 0; right: 0;
+  height: 38%;
+  background: radial-gradient(
+    ellipse 100% 60% at 50% 100%,
+    rgba(255,195,70,0.42) 0%,
+    rgba(245,160,45,0.18) 45%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* Vignette — darkens edges to give depth */
+.login-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 90% 90% at 50% 50%,
+    transparent 40%,
+    rgba(15,8,4,0.50) 100%
+  );
+  pointer-events: none;
+}
+
+/* ── Login stage ─────────────────────────────────────────── */
+.login-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px 48px;
+}
+
+/* ── Glass login card ────────────────────────────────────── */
+.login-card {
+  width: min(400px, calc(100vw - 32px));
+  background: rgba(242, 234, 216, 0.82);
+  backdrop-filter: blur(22px) saturate(1.3);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  border: 1px solid rgba(210, 180, 120, 0.35);
+  border-radius: 20px;
+  padding: 36px 32px 30px;
+  box-shadow:
+    0 32px 72px rgba(14, 8, 2, 0.42),
+    0 8px 24px rgba(14, 8, 2, 0.22),
+    0 0 0 0.5px rgba(255, 220, 130, 0.20) inset,
+    0 1px 0   rgba(255, 245, 210, 0.55) inset;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  will-change: transform;
+}
+
+/* ── Card internals ──────────────────────────────────────── */
+.lc-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.lc-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(181, 101, 43, 0.28) 30%,
+    rgba(212, 160, 64, 0.38) 50%,
+    rgba(181, 101, 43, 0.28) 70%,
+    transparent
+  );
+  margin: 16px 0 22px;
+}
+
+/* ── Form ────────────────────────────────────────────────── */
+.lc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.lc-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #8a6030;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  margin-bottom: -3px;
+  font-family: 'Inter', sans-serif;
+}
+
+.lc-input {
+  width: 100%;
+  background: rgba(222, 210, 182, 0.65);
+  border: 1px solid rgba(140, 100, 45, 0.28);
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 14px;
+  color: #3a2210;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.lc-input::placeholder { color: rgba(125, 90, 45, 0.50); }
+.lc-input:focus {
+  border-color: #b5652b;
+  box-shadow: 0 0 0 3px rgba(181, 101, 43, 0.18);
+  background: rgba(232, 220, 192, 0.75);
+}
+.lc-input:disabled { opacity: 0.60; cursor: not-allowed; }
+
+/* ── Submit button with flip animation ───────────────────── */
+.lc-btn {
+  position: relative;
+  overflow: hidden;
+  perspective: 500px;
+  width: 100%;
+  background: #1e2d50;
+  border: none;
+  border-radius: 10px;
+  padding: 0;
+  height: 44px;
+  cursor: pointer;
+  margin-top: 4px;
+  box-shadow:
+    0 4px 16px rgba(18, 25, 52, 0.42),
+    0 1px 0 rgba(255, 230, 150, 0.12) inset;
+  transition: background 0.18s, box-shadow 0.18s;
+}
+.lc-btn:hover:not(:disabled) {
+  background: #263660;
+  box-shadow:
+    0 6px 22px rgba(18, 25, 52, 0.52),
+    0 1px 0 rgba(255, 230, 150, 0.18) inset;
+}
+.lc-btn:active:not(:disabled) {
+  background: #18244a;
+  transform: translateY(1px);
+}
+.lc-btn:disabled { opacity: 0.60; cursor: not-allowed; }
+.lc-btn:focus-visible {
+  outline: 2px solid rgba(181, 101, 43, 0.7);
+  outline-offset: 2px;
+}
+
+/* Flip inner container */
+.lc-btn-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.38s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lc-btn:hover:not(:disabled) .lc-btn-inner {
+  transform: rotateX(-90deg) translateY(50%) translateZ(0);
+}
+.lc-btn-front,
+.lc-btn-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  color: #fdf4e3;
+  letter-spacing: 0.04em;
+  backface-visibility: hidden;
+}
+.lc-btn-front { transform: rotateX(0deg)  translateZ(22px); }
+.lc-btn-back  { transform: rotateX(90deg) translateZ(22px); position: absolute; inset: 0; }
+
+/* Spinner (while sending) */
+.lc-spinner {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 18px; height: 18px;
+  border: 2px solid rgba(253,244,227,0.3);
+  border-top-color: #fdf4e3;
+  border-radius: 50%;
+  animation: lc-spin 0.7s linear infinite;
+}
+@keyframes lc-spin { to { transform: translate(-50%,-50%) rotate(360deg); } }
+
+/* ── Misc card pieces ────────────────────────────────────── */
+.lc-error {
+  font-size: 12px;
+  color: #a5432c;
+  margin: 0;
+  line-height: 1.5;
+  background: rgba(165, 67, 44, 0.08);
+  border: 1px solid rgba(165, 67, 44, 0.22);
+  border-radius: 7px;
+  padding: 8px 11px;
+  overflow: hidden;
+}
+
+.lc-hint {
+  font-size: 11.5px;
+  color: rgba(100, 72, 35, 0.60);
+  text-align: center;
+  margin: 6px 0 0;
+  line-height: 1.5;
+  font-family: 'Inter', sans-serif;
+}
+
+.lc-sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  padding: 8px 0;
+  width: 100%;
+}
+.lc-sent-icon {
+  font-size: 30px;
+  color: #b5652b;
+  filter: drop-shadow(0 2px 8px rgba(181,101,43,0.35));
+}
+.lc-sent p {
+  font-size: 13.5px;
+  color: #5c3d1e;
+  line-height: 1.7;
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+}
+.lc-sent strong { color: #3a2210; }
+
+/* ── Guide trigger button ────────────────────────────────── */
+.login-guide-trigger {
+  position: fixed;
+  bottom: 22px;
+  right: 24px;
+  z-index: 12;
+}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .login-card   { padding: 28px 20px 24px; border-radius: 16px; }
+  .lc-btn       { height: 42px; }
+  .lc-btn-front,
+  .lc-btn-back  { height: 42px; font-size: 13px; }
+  .lc-btn-front { transform: rotateX(0deg)  translateZ(21px); }
+  .lc-btn-back  { transform: rotateX(90deg) translateZ(21px); }
+}
+
+/* ── Reduced motion ──────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .lc-btn-inner     { transition: none; }
+  .lc-btn:hover:not(:disabled) .lc-btn-inner { transform: none; }
+  .lc-spinner       { animation: none; border-top-color: #fdf4e3; opacity: 0.7; }
+}
